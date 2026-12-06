@@ -1,32 +1,83 @@
 # 배포 가이드
 
-관리자 기능까지 사용하려면 **Cloudflare Worker가 정적 화면과 API를 함께 제공하고 D1에 콘텐츠를 저장하는 구성**으로 배포합니다. GitHub Pages는 공개 화면만 담당할 수 있습니다.
+포트폴리오는 **Cloudflare Workers + Static Assets + D1**으로 운영 중입니다.
 
-이 문서는 배포 절차입니다. 문서 작성과 로컬 검증만으로 Cloudflare 리소스나 공개 사이트가 생성되지는 않습니다. 현재 Cloudflare 최초 생성·배포는 별도 실행 단계이며, 저장소 푸시와 실제 운영 배포 상태를 구분합니다.
+| 항목 | 현재 상태 |
+|---|---|
+| 공개 화면 | [ham-seongho-portfolio.haams704.workers.dev](https://ham-seongho-portfolio.haams704.workers.dev/) |
+| 관리자 | [동일 Worker의 /admin/](https://ham-seongho-portfolio.haams704.workers.dev/admin/) |
+| Worker | `ham-seongho-portfolio` — 배포 완료 |
+| D1 | `portfolio-content`, 바인딩 `DB` — 생성·마이그레이션 적용 완료 |
+| 관리자 인증 | Secret 등록 및 운영 로그인·로그아웃 검증 완료 |
+| GitHub 자동 배포 | `portfolio/main` 연결 등록, 저장소 접근 경고 및 자동 빌드 성공 확인 대기 |
+| Preview 배포 | 비활성화 구성 |
+| 기존 청첩장 | `hnk-wedding`·`hoyakoong-wedding` Git 연결 해제, 공개·Preview 주소 비활성화, 기존 공개 주소 HTTP 404 확인 |
 
-## 1. 공통 준비
+기존 청첩장의 코드·버전·데이터는 보존했습니다. 이전 청첩장 저장소를 수동으로 다시 배포하면 기존 설정에 따라 공개 주소가 재활성화될 수 있으므로, 현재 운영 업데이트에는 이 포트폴리오 저장소만 사용합니다.
 
-저장소 루트에 `package.json`, `wrangler.jsonc`, `worker/`, `migrations/`가 있는지 확인합니다. Node.js 22 이상에서 다음을 실행합니다.
+## 1. 현재 운영 배포 업데이트
+
+Node.js 22 이상을 사용합니다. Wrangler **4.171.0**이 개발 의존성으로 고정되어 있으며 `package-lock.json`을 함께 유지합니다.
 
 ```sh
+npm ci
+npm test
+npm run deploy
+```
+
+`npm run deploy`는 `wrangler deploy`를 실행합니다. Wrangler는 `wrangler.jsonc`의 `build.command`에 따라 `npm run build`를 실행한 뒤 Worker와 `dist/`를 배포합니다. 로컬에서 배포할 때는 해당 계정의 인증과 권한이 필요합니다.
+
+DB 스키마가 바뀐 경우에는 **GitHub에 푸시하기 전에** 승인된 로컬 CLI 자격증명으로 마이그레이션을 적용합니다.
+
+```sh
+npm run db:migrate
+```
+
+이 명령은 `wrangler d1 migrations apply DB --remote`를 실행합니다. 적용 결과를 확인한 뒤 새 스키마를 사용하는 코드를 푸시·배포합니다. 스키마 변경이 없는 일반 배포에서는 실행할 필요가 없습니다. 최초 운영 마이그레이션은 이미 로컬 CLI로 적용했습니다.
+
+같은 `DB` 바인딩을 유지하면 D1의 기존 항목·초안·삭제 상태가 보존됩니다. 마이그레이션은 아직 적용하지 않은 파일을 적용하며, `worker/seed.json`의 초기 항목은 최초 초기화 시에만 들어갑니다. 일반 업데이트에서 DB를 새로 만들거나 초기화 표시를 지우지 않습니다. 관리자 편집 내용은 Git 커밋이나 `.local/content.json`과 별개입니다.
+
+### GitHub Workers Builds 연결
+
+아래 값으로 연결을 등록했습니다. **저장소 연결 경고의 원인과 설치 권한을 확인 중이며, 연결 이후 자동 빌드 성공은 아직 확정하지 않았습니다.**
+
+| 설정 | 값 |
+|---|---|
+| GitHub 저장소 | `portfolio` |
+| Production branch | `main` |
+| Root directory | 저장소 루트 `/` |
+| Build command | `npm test` |
+| Deploy command | `npm run deploy` |
+| Preview builds | 비활성화 |
+
+Workers Builds의 Git 연결과 명령은 대시보드 설정이며 `wrangler.jsonc`에 저장되지 않습니다. 배포 명령이 Wrangler의 `build.command`를 실행하므로 CI Build command에는 테스트를 지정해 정적 빌드를 중복하지 않습니다. 연결이 확정되면 `main` 푸시가 운영 빌드를 시작합니다. [Cloudflare Workers Builds 설정](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+
+Workers Builds의 기본 토큰에는 D1 직접 접근 권한이 포함되지 않습니다. 기존 D1이 바인딩된 Worker 배포는 유지하고, 스키마 변경은 승인된 로컬 CLI에서 별도로 처리합니다. Builds에는 `npm test`와 `npm run deploy`만 설정하며 이를 위해 토큰을 추가하거나 D1 권한을 확대하지 않습니다. [Cloudflare Builds API 토큰 범위](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)
+
+운영 관리자 인증값은 Worker 런타임 Secret으로 유지하고 공개 소스나 빌드 로그에 출력하지 않습니다. Preview branch 실행은 끈 상태로 운영합니다. [Cloudflare 브랜치 제어](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)
+
+### 로컬 확인
+
+```sh
+npm ci
 npm run check
 npm run dev
 ```
 
-공개 화면과 `/admin/`에서 로그인·등록·수정·비공개 전환·삭제를 확인합니다. 자격증과 회사 이력은 초기 빈 목록이 정상입니다. `.local/content.json`은 로컬 편집용이며 운영 D1과 공유되지 않습니다. `npm run dev`의 화면·정적 파일 변경은 자동 재빌드되지만 서버 인증·API 코드를 수정했다면 개발 서버를 다시 시작합니다.
+공개 화면과 `/admin/`에서 변경을 확인합니다. 로컬 저장소 `.local/content.json`은 운영 D1과 공유되지 않습니다. 화면·정적 파일 변경은 자동 재빌드되지만 서버 인증·API 코드를 수정했다면 개발 서버를 다시 시작합니다.
 
-앱의 실행·빌드에는 외부 런타임 의존성이 없습니다. 아래 `npm exec --package wrangler -- ...` 명령은 배포 도구 Wrangler를 별도로 내려받아 실행하므로 인터넷과 Cloudflare 계정 권한이 필요합니다.
+## 2. 새 계정·새 환경의 최초 설정 참고
 
-## 2. 권장: Cloudflare Workers + D1
+아래 절차는 현재 운영 환경에서 이미 완료했습니다. 다른 계정이나 별도 환경을 처음 구성할 때만 사용합니다. 현재 서비스를 업데이트할 때는 1절의 배포 명령을 사용합니다.
 
 ### 2.1 계정과 데이터베이스 준비
 
 ```sh
-npm exec --package wrangler -- wrangler login
-npm exec --package wrangler -- wrangler d1 create portfolio-content
+npm exec -- wrangler login
+npm exec -- wrangler d1 create portfolio-content
 ```
 
-출력된 데이터베이스 ID를 `wrangler.jsonc`의 D1 설정에 반영합니다. 바인딩 이름은 코드가 사용하는 `DB`를 유지하고 `database_name`은 `portfolio-content`로 맞춥니다. 예시 ID나 placeholder를 실제 ID로 바꾼 다음 진행합니다. `d1 create`는 원격 데이터베이스를 생성하며 바인딩에 필요한 ID를 제공합니다. [Cloudflare D1 명령](https://developers.cloudflare.com/workers/wrangler/commands/d1/)
+출력된 데이터베이스 ID를 `wrangler.jsonc`의 D1 설정에 반영합니다. 바인딩 이름은 코드가 사용하는 `DB`를 유지하고 `database_name`은 `portfolio-content`로 맞춥니다. 새 환경에서 생성한 실제 ID로 바꾼 다음 진행합니다. 현재 저장소에는 기존 운영 DB 연결이 있으므로 다른 환경을 만들 때 해당 연결을 그대로 사용하지 않습니다. `d1 create`는 원격 데이터베이스를 생성하며 바인딩에 필요한 ID를 제공합니다. [Cloudflare D1 명령](https://developers.cloudflare.com/workers/wrangler/commands/d1/)
 
 | 설정 | 역할 |
 |---|---|
@@ -43,10 +94,10 @@ Worker와 정적 파일의 경로 처리는 Static Assets 바인딩과 `run_work
 ### 2.2 운영 스키마 적용
 
 ```sh
-npm exec --package wrangler -- wrangler d1 migrations apply DB --remote
+npm run db:migrate
 ```
 
-`--remote`가 운영 D1을 선택합니다. 로컬 마이그레이션 성공은 운영 DB에 적용했다는 뜻이 아닙니다. 설정한 계정·데이터베이스가 맞는지 확인하고 명령 결과에서 적용 상태를 확인합니다. [D1 마이그레이션 명령](https://developers.cloudflare.com/d1/wrangler-commands/)
+승인된 로컬 CLI 자격증명으로 실행합니다. 스크립트의 `--remote`가 운영 D1을 선택합니다. 로컬 DB에 대한 마이그레이션 성공은 운영 DB에 적용했다는 뜻이 아닙니다. 설정한 계정·데이터베이스가 맞는지 확인하고 명령 결과에서 적용 상태를 확인합니다. [D1 마이그레이션 명령](https://developers.cloudflare.com/d1/wrangler-commands/)
 
 초기 공개 프로젝트 데이터는 빌드가 생성한 `worker/seed.json`에서 가져옵니다. 최초 초기화 표시를 기록해 한 번만 넣으며, 이후 재배포나 전체 항목 삭제 후에 초기 프로젝트를 다시 덮어쓰지 않습니다. 자격증·회사 이력은 빈 목록으로 시작합니다.
 
@@ -61,7 +112,7 @@ node scripts/hash-password.mjs < .local/admin-password.txt > .local/cloudflare-p
 스크립트 출력은 PBKDF2의 salt·반복 횟수·검증값을 포함한 JSON 문자열입니다. 그 전체를 Secret으로 등록합니다.
 
 ```sh
-npm exec --package wrangler -- wrangler secret put ADMIN_PASSWORD_HASH < .local/cloudflare-password-hash.txt
+npm exec -- wrangler secret put ADMIN_PASSWORD_HASH < .local/cloudflare-password-hash.txt
 ```
 
 `ADMIN_PASSWORD_HASH`를 `wrangler.jsonc`의 공개 `vars`에 넣지 않습니다. `.local/` 전체는 Git에서 제외하고 정적 자산에도 포함하지 않습니다. 이 프로젝트의 Node 로컬 서버는 `.local/` 인증 파일을 사용하므로 `.dev.vars`를 설정할 필요가 없습니다.
@@ -71,13 +122,14 @@ npm exec --package wrangler -- wrangler secret put ADMIN_PASSWORD_HASH < .local/
 ### 2.4 빌드와 배포
 
 ```sh
-npm run check
-npm exec --package wrangler -- wrangler deploy
+npm ci
+npm test
+npm run deploy
 ```
 
 출력된 Worker 주소에서 공개 화면과 `/admin/`을 확인합니다. 공개 화면과 관리자가 같은 Worker 주소를 쓰는 경우 `content/profile.json`의 `apiBaseUrl`은 `null`로 유지합니다.
 
-대표 주소가 확정되면 `profile.siteUrl`에 실제 HTTPS 주소를 넣고 다시 빌드·배포합니다. 이 값은 canonical·Open Graph URL·sitemap 생성에 사용됩니다. 비밀번호, 세션, DB 연결 값은 프로필 JSON에 넣지 않습니다.
+현재 `profile.siteUrl`에는 위 운영 HTTPS 주소가 설정되어 있습니다. 새 환경을 대표 주소로 사용할 때 해당 값을 바꾸고 다시 빌드·배포합니다. 이 값은 canonical·Open Graph URL·sitemap 생성에 사용됩니다. 비밀번호, 세션, DB 연결 값은 프로필 JSON에 넣지 않습니다.
 
 ### 2.5 운영 확인
 
@@ -130,11 +182,11 @@ GitHub Pages는 정적 호스팅이므로 Node API·로그인 세션·D1 쓰기�
 |---|---|
 | 로컬 관리자 비밀번호를 모름 | 첫 실행이 생성한 `.local/admin-password.txt`를 자신의 편집기에서 확인 |
 | 운영 로그인 실패 | Secret 이름, JSON 해시 전체 등록 여부, 로컬·운영 비밀번호 차이 |
-| API가 준비되지 않았다는 응답 | `DB` 바인딩, 실제 D1 ID, 원격 마이그레이션, 관리자 Secret |
+| API가 준비되지 않았다는 응답 | `DB` 바인딩, 실제 D1 ID, 로컬 CLI에서 `npm run db:migrate` 적용 여부, 관리자 Secret |
 | Pages에서 원격 목록 조회 실패 | `apiBaseUrl`에 `/api`가 없는지, `PUBLIC_ORIGIN`에 저장소 경로가 없는지 |
 | 운영에서 로컬 수정이 안 보임 | `.local/content.json`과 운영 D1은 별도 저장소임 |
 | 소스 JSON을 바꿨는데 기존 D1 값이 유지됨 | 최초 초기화 이후 관리자는 DB를 편집하며 seed 재배포가 덮어쓰지 않음 |
 | Pages 배포 작업이 실행되지 않음 | Pages 활성화 여부와 수동 워크플로우 실행 여부 |
 | sitemap이 없음 | `siteUrl` 입력 후 재빌드했는지 확인 |
 
-공식 문서 확인일: 2026-12-06. 이 가이드의 명령 실행 여부는 실제 작업 결과와 배포 로그로 확인합니다.
+공식 문서 및 운영 상태 확인일: 2026-12-06. GitHub 자동 배포 연결의 완료 여부는 Workers Builds의 연결 상태와 해당 커밋의 빌드·배포 로그로 확인합니다.

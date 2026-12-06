@@ -2,14 +2,20 @@
 
 웹 서비스, AI, 업무 자동화, 게임 및 콘텐츠 제작 경험을 소개하는 포트폴리오입니다. 공개 화면에서 프로젝트를 탐색하고, `/admin/`에서 로그인해 프로젝트·자격증·회사 이력을 등록·수정·삭제할 수 있습니다. 항목마다 공개 여부를 따로 관리합니다.
 
-공개 화면과 관리자 API를 같은 주소에서 제공하는 **Cloudflare Workers + Static Assets + D1** 구성을 권장합니다. GitHub Pages는 정적 공개 화면을 제공하거나 별도로 배포한 Worker의 공개 API를 조회하는 용도로 사용할 수 있습니다.
+**Cloudflare Workers + Static Assets + D1**으로 운영 배포했습니다. 공개 화면과 관리자 API는 같은 주소를 사용합니다.
+
+- [포트폴리오](https://ham-seongho-portfolio.haams704.workers.dev/)
+- [관리자 로그인](https://ham-seongho-portfolio.haams704.workers.dev/admin/)
+
+D1 생성·마이그레이션과 관리자 인증 설정을 완료했고 운영 API에서 로그인·데이터 편집·로그아웃을 확인했습니다. GitHub `portfolio/main` 연결을 등록했으며 저장소 접근 상태와 자동 빌드 성공은 최종 확인 중입니다.
 
 ## 로컬 실행
 
-Node.js 22 이상이 필요합니다. 애플리케이션은 Node 표준 기능을 사용하며 외부 런타임 패키지 설치가 필요하지 않습니다. 모든 명령은 이 저장소의 루트에서 실행합니다.
+Node.js 22 이상이 필요합니다. 앱의 서버는 Node 표준 기능을 사용하며, 배포 도구 Wrangler 4.171.0을 개발 의존성으로 고정했습니다. `npm ci`로 잠금 파일과 일치하는 도구를 설치합니다. 모든 명령은 이 저장소의 루트에서 실행합니다.
 
 ```sh
 node --version
+npm ci
 npm run dev
 ```
 
@@ -22,13 +28,16 @@ npm run dev
 
 | 명령 | 용도 |
 |---|---|
+| `npm ci` | 잠금 파일 기준 개발·배포 도구 설치 |
 | `npm run dev` | 변경 감시·빌드·로컬 화면 및 관리자 API 실행 |
 | `npm run build` | 공개 정적 파일 `dist/`와 초기 데이터 생성 |
 | `npm run preview` | 빌드된 화면과 로컬 API 확인 |
 | `npm test` | 자동 검증 실행 |
 | `npm run check` | 테스트 후 빌드 |
+| `npm run deploy` | Worker·정적 화면 배포 |
+| `npm run db:migrate` | 스키마 변경 시 승인된 로컬 CLI 자격증명으로 운영 D1 마이그레이션 적용 |
 
-로컬 편집 데이터는 `.local/content.json`에 저장됩니다. Cloudflare 운영 데이터는 D1에 저장되며, 로컬 파일과 자동 동기화되지 않습니다.
+로컬 편집 데이터는 `.local/content.json`에 저장됩니다. 운영 데이터는 D1 `portfolio-content`에 저장되며 로컬 파일과 자동 동기화되지 않습니다. 같은 DB를 유지한 재배포는 관리자에서 작성한 항목을 초기 데이터로 덮어쓰지 않습니다.
 
 ## 관리자에서 편집하는 내용
 
@@ -63,4 +72,4 @@ dist/                    정적 빌드 결과; 직접 편집하지 않음
 
 정적 자산은 `dist/`만 배포합니다. 내부 근거인 `evidence`와 비공개 로컬 파일은 웹 출력에 포함하지 않습니다. 관리자 비밀번호 해시는 서버에서만 사용하며 운영 환경에서는 Cloudflare Secret에 등록합니다.
 
-로컬 실행·테스트 성공, GitHub에 소스가 올라간 상태, 실제 서비스 배포는 서로 다른 단계입니다. 현재 검증 범위는 [검증 기록](VALIDATION.md)에 정리했습니다. Cloudflare 리소스 생성·비밀값 등록·운영 배포는 [배포 가이드](DEPLOYMENT.md)에 따라 별도로 수행합니다. GitHub에 푸시하는 것만으로 Pages가 활성화되거나 Cloudflare가 배포되지는 않습니다.
+현재 운영 검증 범위는 [검증 기록](VALIDATION.md)에 정리했습니다. 일반 배포 업데이트는 `npm ci` → `npm test` → `npm run deploy` 순서로 수행합니다. DB 스키마가 바뀐 경우에는 승인된 로컬 CLI 자격증명으로 `npm run db:migrate`를 먼저 적용한 뒤 GitHub에 푸시합니다. Workers Builds는 마이그레이션을 실행하지 않습니다. GitHub 자동 배포 연결이 확정된 뒤에는 `main` 푸시가 Workers Builds를 실행합니다. 연결 상태와 새 계정 최초 설정은 [배포 가이드](DEPLOYMENT.md)를 참고합니다. GitHub Pages는 별도의 선택 기능입니다.
