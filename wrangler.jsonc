@@ -1,9 +1,12 @@
 {
   "name": "ham-seongho-portfolio",
+  "account_id": "52142b3302316be15330d584cfea6513",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-12-06",
   "build": { "command": "npm run build" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "portfolio-content", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "portfolio-content", "database_id": "b667f098-058a-4fa7-89a7-5cf96e1c8e0f", "migrations_dir": "migrations" }],
   "vars": { "PUBLIC_ORIGIN": "" }
 }

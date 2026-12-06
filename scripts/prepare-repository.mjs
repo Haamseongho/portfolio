@@ -9,7 +9,7 @@ const target=path.resolve(destination);
 try{await access(target);throw new Error('새로운 빈 경로를 지정해 주세요. 기존 폴더는 덮어쓰지 않습니다.');}catch(e){if(e.code!=='ENOENT')throw e;}
 await loadContent();
 await mkdir(target,{recursive:true});
-for(const name of ['src','public','scripts','server','migrations','tests','.github','index.html','package.json','.gitignore','wrangler.jsonc','README.md','DEPLOYMENT.md','CONTENT_GUIDE.md','VALIDATION.md']){
+for(const name of ['src','public','scripts','server','migrations','tests','.github','index.html','package.json','package-lock.json','.gitignore','wrangler.jsonc','README.md','DEPLOYMENT.md','CONTENT_GUIDE.md','VALIDATION.md']){
   await cp(path.join(root,name),path.join(target,name),{recursive:true});
 }
 await mkdir(path.join(target,'worker'));
