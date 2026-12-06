@@ -1,0 +1,9 @@
+{
+  "name": "ham-seongho-portfolio",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-12-06",
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "portfolio-content", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "vars": { "PUBLIC_ORIGIN": "" }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>포트폴리오 관리</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 이동</a>
+  <header class="header">
+    <a class="brand" href="../#work" data-leave><span class="brand-symbol" aria-hidden="true">h<span>.</span></span><span>PORTFOLIO<span class="brand-caption">콘텐츠 관리</span></span></a>
+    <nav aria-label="관리자 메뉴"><a href="../#work" data-leave>사이트 보기 <span aria-hidden="true">↗</span></a><button id="logout" class="button ghost" type="button" hidden>로그아웃</button></nav>
+  </header>
+  <main id="main" class="wrap">
+    <div id="connection" class="connection" role="status">관리자 연결을 확인하고 있어요.</div>
+    <section id="login-panel" class="login-layout" aria-labelledby="login-title" hidden>
+      <div class="login-intro"><p class="eyebrow">YOUR WORK, WELL TOLD</p><h1>차곡차곡 쌓인 경험을<br><span>새롭게 기록하세요.</span></h1><p>프로젝트와 자격증, 회사 경력을 한곳에서 관리하세요. 작성한 내용은 검토한 뒤 공개할 수 있어요.</p><div class="intro-note"><span aria-hidden="true">✦</span> 좋은 기록이 다음 기회를 만듭니다.</div></div>
+      <div class="login-card"><span class="small-label">콘텐츠 관리</span><h2 id="login-title">관리자 로그인</h2><p class="muted">설정한 관리자 비밀번호를 입력해주세요.</p><form id="login-form" novalidate><label for="password">비밀번호</label><input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error"><p id="login-error" class="error" role="alert" hidden></p><button id="login-button" class="button primary" type="submit">로그인</button></form><p class="login-note">비밀번호는 이 브라우저에 저장하지 않아요.</p></div>
+    </section>
+    <section id="workspace" hidden aria-labelledby="workspace-title">
+      <div class="page-heading"><div><p class="eyebrow">PORTFOLIO STUDIO</p><h1 id="workspace-title">경험을 정리하는 공간</h1><p>새로운 경험을 더하고, 전달할 내용을 다듬어보세요.</p></div><span class="session-badge"><span></span> 관리자 연결됨</span></div>
+      <div class="tabs" role="tablist" aria-label="관리할 콘텐츠"><button type="button" role="tab" id="tab-project" aria-controls="content-panel" aria-selected="true" data-type="project">프로젝트</button><button type="button" role="tab" id="tab-certification" aria-controls="content-panel" aria-selected="false" tabindex="-1" data-type="certification">자격증</button><button type="button" role="tab" id="tab-experience" aria-controls="content-panel" aria-selected="false" tabindex="-1" data-type="experience">회사 경력</button></div>
+      <p id="workspace-status" class="notice" role="status" aria-live="polite" hidden></p>
+      <div id="content-panel" class="workspace-grid" role="tabpanel" aria-labelledby="tab-project">
+        <aside class="records" aria-label="저장된 항목"><div class="records-heading"><div><h2 id="list-title">프로젝트</h2><span id="item-count">0개</span></div><button id="new-item" class="button add" type="button"><span aria-hidden="true">＋</span> 새로 등록</button></div><div id="list-loading" class="list-state" role="status" hidden>목록을 불러오는 중이에요.</div><div id="item-list" class="item-list"></div><div id="list-empty" class="list-state" hidden><span class="empty-symbol" aria-hidden="true">＋</span><strong>첫 기록을 남겨보세요.</strong><p>새로 등록 버튼으로<br>내용을 작성할 수 있어요.</p></div><button id="reload-list" class="button ghost reload" type="button">목록 새로고침</button></aside>
+        <div class="editor-column"><section id="editor-empty" class="editor-empty"><div class="empty-mark" aria-hidden="true">✦</div><h2>어떤 경험을 소개할까요?</h2><p>목록에서 항목을 선택하거나<br>새 기록을 등록해주세요.</p></section>
+          <section id="editor-panel" class="editor" hidden aria-labelledby="editor-title"><div class="editor-heading"><div><p id="editor-eyebrow" class="eyebrow">NEW RECORD</p><h2 id="editor-title">새 프로젝트</h2></div><span id="edit-state" class="edit-state">새 항목</span></div><p class="required-note">표시된 필수 항목을 입력해주세요.</p><form id="editor-form" novalidate><fieldset id="editor-fields"><legend class="sr-only">등록할 내용</legend><div id="fields"></div><div class="publish-box"><label class="check-label" for="published"><input id="published" type="checkbox"><span><strong>사이트에 공개</strong><small>선택하고 저장하면 사이트에 표시됩니다.</small></span></label><p id="publish-note">선택하지 않으면 비공개 초안으로 저장됩니다.</p></div><p id="form-error" class="error form-error" role="alert" hidden></p><div class="editor-actions"><button id="delete-item" class="button danger" type="button" hidden>삭제</button><div class="action-right"><button id="reset-item" class="button ghost" type="button">변경 취소</button><button id="save-item" class="button primary" type="submit">저장</button></div></div></fieldset></form></section>
+          <section id="preview-panel" class="preview-section" hidden aria-labelledby="preview-heading"><div class="preview-heading"><h2 id="preview-heading">미리보기</h2><span id="preview-state">비공개 초안</span></div><div id="preview" class="preview-card"></div><p class="preview-note">입력한 내용을 확인하는 미리보기예요. 저장해야 반영됩니다.</p></section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span>PORTFOLIO STUDIO</span><span>한 번의 경험을, 오래 남는 기록으로.</span></footer>
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>
