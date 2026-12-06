@@ -7,7 +7,7 @@
 - [포트폴리오](https://ham-seongho-portfolio.haams704.workers.dev/)
 - [관리자 로그인](https://ham-seongho-portfolio.haams704.workers.dev/admin/)
 
-D1 생성·마이그레이션과 관리자 인증 설정을 완료했고 운영 API에서 로그인·데이터 편집·로그아웃을 확인했습니다. GitHub `portfolio/main` 연결을 등록했으며 저장소 접근 상태와 자동 빌드 성공은 최종 확인 중입니다.
+D1 생성·마이그레이션과 관리자 인증 설정을 완료했고 운영 API에서 로그인·데이터 편집·로그아웃을 확인했습니다. GitHub `portfolio/main` 푸시로 Cloudflare Workers Builds가 실행되고 운영 Worker에 자동 배포되는 것을 확인했습니다.
 
 ## 로컬 실행
 
@@ -72,4 +72,4 @@ dist/                    정적 빌드 결과; 직접 편집하지 않음
 
 정적 자산은 `dist/`만 배포합니다. 내부 근거인 `evidence`와 비공개 로컬 파일은 웹 출력에 포함하지 않습니다. 관리자 비밀번호 해시는 서버에서만 사용하며 운영 환경에서는 Cloudflare Secret에 등록합니다.
 
-현재 운영 검증 범위는 [검증 기록](VALIDATION.md)에 정리했습니다. 일반 배포 업데이트는 `npm ci` → `npm test` → `npm run deploy` 순서로 수행합니다. DB 스키마가 바뀐 경우에는 승인된 로컬 CLI 자격증명으로 `npm run db:migrate`를 먼저 적용한 뒤 GitHub에 푸시합니다. Workers Builds는 마이그레이션을 실행하지 않습니다. GitHub 자동 배포 연결이 확정된 뒤에는 `main` 푸시가 Workers Builds를 실행합니다. 연결 상태와 새 계정 최초 설정은 [배포 가이드](DEPLOYMENT.md)를 참고합니다. GitHub Pages는 별도의 선택 기능입니다.
+현재 운영 검증 범위는 [검증 기록](VALIDATION.md)에 정리했습니다. 일반 업데이트는 `npm ci` → `npm run check` → 변경 커밋 → `main` 푸시 순서로 수행합니다. Workers Builds가 테스트 성공 후 운영 Worker와 정적 화면을 자동 배포합니다. DB 스키마가 바뀐 경우에는 승인된 로컬 CLI 자격증명으로 `npm run db:migrate`를 먼저 적용한 뒤 GitHub에 푸시합니다. Workers Builds는 마이그레이션을 실행하지 않습니다. 수동 배포가 필요하면 로컬 인증 후 `npm run deploy`를 사용합니다. 연결 상태와 새 계정 최초 설정은 [배포 가이드](DEPLOYMENT.md)를 참고합니다. GitHub Pages는 별도의 선택 기능입니다.

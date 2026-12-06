@@ -1,6 +1,6 @@
 # 검증 기록
 
-확인일: 2026-12-06. 로컬 자동 테스트와 브라우저 검증에 이어 Cloudflare 운영 배포 및 실제 API 검증을 완료했습니다. GitHub Workers Builds의 연결 등록 이후 저장소 접근 상태와 자동 빌드 성공은 확인 대기 상태입니다.
+확인일: 2026-12-06. 로컬 자동 테스트와 브라우저 검증에 이어 Cloudflare 운영 배포 및 실제 API 검증을 완료했습니다. GitHub `main` 푸시로 시작된 Cloudflare Workers Builds의 테스트·자동 배포와 운영 반영까지 확인했습니다.
 
 ## 자동 테스트와 빌드
 
@@ -55,9 +55,11 @@
 
 배포 전 Wrangler 4.171.0의 `deploy --dry-run` 번들링도 통과했습니다. 위 운영 결과는 dry-run과 별개로 실제 배포·원격 API에 대해 확인한 내용입니다.
 
-## Git 연동과 남은 작업
+## Git 자동 배포 검증과 후속 콘텐츠 작업
 
-- GitHub `portfolio/main` → Cloudflare Workers Builds 연결을 등록했습니다. 저장소 연결 경고와 설치 권한을 확인 중이며 자동 빌드 성공은 아직 확정하지 않았습니다.
+- GitHub `portfolio/main` → Cloudflare Workers Builds → 운영 Worker 자동 배포를 검증했습니다. GitHub 앱의 선택된 저장소에 `portfolio`를 추가한 뒤 접근 경고가 해소됐습니다.
+- 검증 커밋: [`ef8bbfb`](https://github.com/Haamseongho/portfolio/commit/ef8bbfbfcbc0d11ae9581d28777a455df841c4c3). [GitHub Actions 검증](https://github.com/Haamseongho/portfolio/actions/runs/47632885441)이 성공했습니다.
+- Cloudflare 빌드 `ac32489b-f4dc-428b-9e46-ed3b38dcb7fc`에서 테스트 18개 통과, 정적 빌드와 배포 명령 성공을 확인했습니다. 해당 푸시가 생성한 운영 버전은 `e21ee60c-a06c-45a0-a70d-1c16890a4aa6`입니다. 이후 배포는 새 버전 ID를 생성합니다.
 - Build command는 `npm test`, Deploy command는 `npm run deploy`(`wrangler deploy`)입니다. Workers Builds는 D1 마이그레이션을 실행하지 않습니다.
 - 최초 원격 마이그레이션은 로컬 CLI로 완료했습니다. 이후 스키마 변경은 승인된 로컬 CLI 자격증명으로 `npm run db:migrate`를 먼저 적용한 뒤 GitHub에 푸시합니다. 추가 토큰 발급이나 Builds의 D1 권한 확대는 이 흐름에 필요하지 않습니다.
 - 기존 청첩장 Worker `hnk-wedding`·`hoyakoong-wedding`의 Git 연결을 모두 해제했습니다. 두 Worker의 `workers.dev`와 Preview URL을 비활성화했고 기존 두 공개 주소가 HTTP 404를 반환하는 것을 확인했습니다. Worker 코드·과거 버전·기존 데이터는 삭제하지 않았습니다.

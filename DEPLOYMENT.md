@@ -9,7 +9,7 @@
 | Worker | `ham-seongho-portfolio` — 배포 완료 |
 | D1 | `portfolio-content`, 바인딩 `DB` — 생성·마이그레이션 적용 완료 |
 | 관리자 인증 | Secret 등록 및 운영 로그인·로그아웃 검증 완료 |
-| GitHub 자동 배포 | `portfolio/main` 연결 등록, 저장소 접근 경고 및 자동 빌드 성공 확인 대기 |
+| GitHub 자동 배포 | `portfolio/main` 푸시 → 테스트 → 운영 Worker 자동 배포 성공 확인 |
 | Preview 배포 | 비활성화 구성 |
 | 기존 청첩장 | `hnk-wedding`·`hoyakoong-wedding` Git 연결 해제, 공개·Preview 주소 비활성화, 기존 공개 주소 HTTP 404 확인 |
 
@@ -21,11 +21,12 @@ Node.js 22 이상을 사용합니다. Wrangler **4.171.0**이 개발 의존성�
 
 ```sh
 npm ci
-npm test
-npm run deploy
+npm run check
 ```
 
-`npm run deploy`는 `wrangler deploy`를 실행합니다. Wrangler는 `wrangler.jsonc`의 `build.command`에 따라 `npm run build`를 실행한 뒤 Worker와 `dist/`를 배포합니다. 로컬에서 배포할 때는 해당 계정의 인증과 권한이 필요합니다.
+검증을 통과한 변경을 커밋하고 `main`에 푸시합니다. Cloudflare Workers Builds가 테스트·빌드·운영 배포를 실행합니다. GitHub Actions의 검증 결과와 Cloudflare의 해당 커밋 배포 성공을 확인합니다. GitHub Actions만 성공했다고 운영 반영이 끝난 것은 아닙니다.
+
+수동 배포가 필요하면 로컬 인증 후 `npm run deploy`를 사용합니다. 이 명령은 `wrangler deploy`를 실행합니다. Wrangler는 `wrangler.jsonc`의 `build.command`에 따라 `npm run build`를 실행한 뒤 Worker와 `dist/`를 배포합니다. 로컬에서 배포할 때는 해당 계정의 인증과 권한이 필요합니다.
 
 DB 스키마가 바뀐 경우에는 **GitHub에 푸시하기 전에** 승인된 로컬 CLI 자격증명으로 마이그레이션을 적용합니다.
 
@@ -39,7 +40,7 @@ npm run db:migrate
 
 ### GitHub Workers Builds 연결
 
-아래 값으로 연결을 등록했습니다. GitHub의 Cloudflare Workers and Pages 앱에서 `Haamseongho/portfolio`를 연결 대상으로 추가해 저장소 접근 경고를 해결했습니다. 이후 `main` 푸시로 자동 빌드와 운영 반영을 확인합니다.
+아래 설정으로 GitHub 연동을 완료했습니다. GitHub의 Cloudflare Workers and Pages 앱에서 `Haamseongho/portfolio`를 연결 대상으로 추가해 저장소 접근 경고를 해결했습니다. `main` 푸시로 시작된 Workers Builds의 테스트·배포 성공과 운영 반영을 확인했습니다.
 
 저장소를 옮기거나 Git 연결을 다시 설정할 때는 GitHub 앱의 선택된 저장소 목록에 배포할 저장소가 포함되어 있는지 확인합니다. Cloudflare에서 저장소 이름이 표시되더라도 GitHub 앱의 접근 대상에서 빠져 있으면 푸시가 자동 빌드를 시작하지 못할 수 있습니다.
 
@@ -52,7 +53,7 @@ npm run db:migrate
 | Deploy command | `npm run deploy` |
 | Preview builds | 비활성화 |
 
-Workers Builds의 Git 연결과 명령은 대시보드 설정이며 `wrangler.jsonc`에 저장되지 않습니다. 배포 명령이 Wrangler의 `build.command`를 실행하므로 CI Build command에는 테스트를 지정해 정적 빌드를 중복하지 않습니다. 연결이 확정되면 `main` 푸시가 운영 빌드를 시작합니다. [Cloudflare Workers Builds 설정](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+Workers Builds의 Git 연결과 명령은 대시보드 설정이며 `wrangler.jsonc`에 저장되지 않습니다. 배포 명령이 Wrangler의 `build.command`를 실행하므로 CI Build command에는 테스트를 지정해 정적 빌드를 중복하지 않습니다. `main` 푸시가 운영 빌드를 시작하며, 테스트 성공 후 Worker와 정적 자산을 배포합니다. [Cloudflare Workers Builds 설정](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 Workers Builds의 기본 토큰에는 D1 직접 접근 권한이 포함되지 않습니다. 기존 D1이 바인딩된 Worker 배포는 유지하고, 스키마 변경은 승인된 로컬 CLI에서 별도로 처리합니다. Builds에는 `npm test`와 `npm run deploy`만 설정하며 이를 위해 토큰을 추가하거나 D1 권한을 확대하지 않습니다. [Cloudflare Builds API 토큰 범위](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)
 
@@ -191,4 +192,4 @@ GitHub Pages는 정적 호스팅이므로 Node API·로그인 세션·D1 쓰기�
 | Pages 배포 작업이 실행되지 않음 | Pages 활성화 여부와 수동 워크플로우 실행 여부 |
 | sitemap이 없음 | `siteUrl` 입력 후 재빌드했는지 확인 |
 
-공식 문서 및 운영 상태 확인일: 2026-12-06. GitHub 자동 배포 연결의 완료 여부는 Workers Builds의 연결 상태와 해당 커밋의 빌드·배포 로그로 확인합니다.
+공식 문서 및 운영 상태 확인일: 2026-12-06. 자동 배포 검증 근거는 [검증 기록](VALIDATION.md)에 기록했습니다. 이후 변경도 해당 커밋의 빌드·배포 로그와 운영 반영을 확인합니다.
